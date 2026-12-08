@@ -113,7 +113,30 @@ function cycle(){
     schedule();
   });
 }
-function schedule(){clearTimeout(timer);if(!meta())return;timer=setTimeout(cycle,document.hidden?HIDDEN_POLL_MS:POLL_MS);}
+function schedule(){clearTimeout(timer);if(!meta())return;timer=setTimeout(function(){if(Date.now()-lastHeal>HEAL_MS&&!document.hidden)heal().then(cycle);else cycle();},document.hidden?HIDDEN_POLL_MS:POLL_MS);}
+/* self-heal: every few minutes compare with the server and re-send anything the server lost */
+var lastHeal=0,HEAL_MS=5*60*1000;
+function heal(){
+  var m=meta();if(!m||!m.key||busy)return Promise.resolve();
+  lastHeal=Date.now();
+  return post(m.key,{action:'digest'}).then(function(res){
+    m=meta();if(!m)return;
+    if((res.rev||0)!==(m.rev||0))return; // not caught up yet; next cycle will pull first
+    var resend=0,missing=0;
+    Object.keys(COLLS).forEach(function(name){
+      var cur=toMap(name),H=(m.hashes&&m.hashes[name])||{},S=(res.d&&res.d[name])||{};
+      Object.keys(H).forEach(function(id){
+        if(cur[id]===undefined||hash(cur[id])!==H[id])return; // local edit pending anyway
+        if(S[id]===H[id]||S[id]==='D')return;
+        delete H[id];resend++; // server lost our version - push it again
+      });
+      Object.keys(S).forEach(function(id){if(S[id]!=='D'&&H[id]===undefined&&cur[id]===undefined)missing++;});
+    });
+    if(missing)m.rev=0; // we are missing records the server has - pull everything again (safe, idempotent)
+    if(resend||missing){saveMeta(m);console.warn('sync heal: resend',resend,'missing',missing);return cycle();}
+  }).catch(function(e){console.warn('sync heal failed',e.message);});
+}
+window.mwSyncHeal=heal;
 window.mwSyncMark=function(){if(!meta())return;clearTimeout(pushT);pushT=setTimeout(cycle,1500);};
 window.mwSyncNow=function(){return cycle();};
 
