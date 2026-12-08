@@ -23,7 +23,7 @@ function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return 
 function money(n){n=Number(n)||0;return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function money0(n){n=Number(n)||0;return '$'+n.toLocaleString('en-US',{maximumFractionDigits:0});}
 function jget(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
-function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){toast('Storage full - make a backup','err');}}
+function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){toast('Storage full - make a backup','err');}if(window.mwSyncMark)mwSyncMark();}
 function dkey(d){var x=new Date(d);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();}
 function fdate(d){if(!d)return '';var x=new Date(d);return x.toLocaleDateString('en-US',{month:'short',day:'numeric'});}
 function fdt(d){if(!d)return '';var x=new Date(d);return x.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+x.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
@@ -113,6 +113,7 @@ window.proStart=function(){
   if($('sfrole'))$('sfrole').textContent=u.role==='admin'?'Administrator':'Employee';
   loadRepairs();updCount();
   showTab('dash');
+  if(window.mwSyncUI)mwSyncUI();
 };
 function updCount(){
   var n=loadRepairs().filter(function(r){return isOpen(r);}).length,el=$('repcount');
@@ -175,7 +176,7 @@ window.renderDash=function(){
   }
   x+='</div>';
   if(mon){
-    x+='<div class="pcard sect"><h3>Recent Sales<a onclick="showTab(\'rpts\')">All sales</a></h3>';
+    x+='<div class="pcard sect"><h3>Recent Sales<a onclick="proReceipts()">All receipts</a></h3>';
     var rs=all.slice(-6).reverse();
     if(!rs.length)x+='<div class="dempty">No sales yet.</div>';
     rs.forEach(function(s){
@@ -451,6 +452,38 @@ window.proText=function(id){
   var num=String(r.phone||'').replace(/[^\d+]/g,'');
   window.location.href='sms:'+num+'?&body='+encodeURIComponent(text);
 };
+
+/* ---------- receipts list (reprint any sale) ---------- */
+var rcQ='',rcDays='7';
+window.proReceipts=function(){rcQ='';rcDays='7';drawReceipts();$('ov-rcl').className='ov on';setTimeout(function(){var i=$('rcq');if(i)i.focus();},60);};
+function drawReceipts(){
+  var all=(window.sales||[]).slice().reverse(),q=rcQ.toLowerCase().trim(),cut=0;
+  if(rcDays!=='all'){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(Number(rcDays)-1));cut=d.getTime();}
+  var rows=all.filter(function(s){
+    if(cut&&new Date(s.time).getTime()<cut)return false;
+    if(!q)return true;
+    var hay=[s.inv,s.cashier,s.cust&&s.cust.name,s.cust&&s.cust.phone,s.card4,(s.items||[]).map(function(i){return i.n+' '+(i.imei||'');}).join(' '),Number(s.grand||0).toFixed(2)].join(' ').toLowerCase();
+    return hay.indexOf(q)>-1;
+  });
+  var x='<div class="pmh"><h3>Receipts</h3><button class="x" onclick="closeOv(\'ov-rcl\')">&#10005;</button></div><div class="pmb">';
+  x+='<div class="rtools" style="margin-bottom:12px"><div class="rsearch">'+ico('search')+'<input id="rcq" placeholder="Invoice #, customer, phone, item, IMEI, amount..." value="'+h(rcQ)+'" oninput="proRcSearch(this.value)"></div>'+
+     '<div class="chips">'+[['1','Today'],['7','7 days'],['30','30 days'],['all','All']].map(function(o){return '<button class="chip'+(rcDays===o[0]?' on':'')+'" onclick="proRcDays(\''+o[0]+'\')">'+o[1]+'</button>';}).join('')+'</div></div>';
+  x+='<div class="pcard rtw"><table class="rtab"><thead><tr><th>Invoice</th><th>Date</th><th>Items</th><th>Customer</th><th>Pay</th><th class="num">Total</th><th></th></tr></thead><tbody>';
+  if(!rows.length)x+='<tr><td colspan="7"><div class="dempty">No receipts found.</div></td></tr>';
+  rows.slice(0,200).forEach(function(s){
+    var names=(s.items||[]).map(function(i){return (i.qty>1?i.qty+'× ':'')+i.n;}).join(', ');
+    var st=s.voided?'<span class="st st-cancel">Void</span>':s.refunded?'<span class="st st-cancel">Refunded</span>':'';
+    x+='<tr onclick="reprint('+s.id+')"><td><b style="font-family:ui-monospace,Menlo,Consolas,monospace">'+h(s.inv||'')+'</b></td><td style="white-space:nowrap;color:#64748b">'+fdt(s.time)+'</td>'+
+      '<td style="max-width:260px"><div class="lt" style="font-weight:500">'+h(names)+'</div>'+st+'</td><td>'+h((s.cust&&s.cust.name)||'Walk-in')+'<div class="sub2">'+h((s.cust&&s.cust.phone)||'')+'</div></td>'+
+      '<td>'+h(String(s.pay||'').toUpperCase())+(s.card4?' ·'+h(s.card4):'')+'</td><td class="num"><b>'+money(s.grand)+'</b></td>'+
+      '<td><button class="pbtn sm pri" onclick="event.stopPropagation();reprint('+s.id+')">'+ico('print')+'Print</button></td></tr>';
+  });
+  x+='</tbody></table></div>'+(rows.length>200?'<div class="ks" style="margin-top:8px">Showing newest 200 of '+rows.length+' — search to narrow.</div>':'')+'</div>';
+  $('ov-rcl-c').innerHTML=x;
+}
+var rcT;
+window.proRcSearch=function(v){rcQ=v;clearTimeout(rcT);rcT=setTimeout(function(){drawReceipts();var i=$('rcq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},180);};
+window.proRcDays=function(d){rcDays=d;drawReceipts();};
 
 document.addEventListener('DOMContentLoaded',ensureIcons);
 if(document.readyState!=='loading')ensureIcons();

@@ -275,7 +275,7 @@ tr:hover td{background:rgba(0,122,255,.02)}
    </div>
    <div class="pright">
     <div class="chdr">
-     <div class="ctit">Current Sale</div>
+     <div style="display:flex;align-items:center;gap:8px"><div class="ctit">Current Sale</div><button class="rcpbtn" onclick="proReceipts()" title="Find and print any past receipt">&#129534; Receipts</button></div>
      <div class="txrow">
       <span id="txlbl">Tax 9.75%</span>
       <label class="tsw"><input type="checkbox" id="taxtog" checked onchange="taxChg()"><span class="tsl"></span></label>
@@ -376,6 +376,7 @@ tr:hover td{background:rgba(0,122,255,.02)}
 </div>
 
 <div class="ov" id="ov-rep"><div class="pmodal" id="ov-rep-c"></div></div>
+<div class="ov" id="ov-rcl"><div class="pmodal" id="ov-rcl-c"></div></div>
 <div class="ov" id="ov-repd"><div class="pmodal" id="ov-repd-c"></div></div>
 
 <div class="ov" id="ov-ep">
@@ -562,6 +563,7 @@ tr:hover td{background:rgba(0,122,255,.02)}
 
 <script src="inv.js"></script>
 <script src="assets/js/pos-pro.js"></script>
+<script src="assets/js/sync.js"></script>
 <script>
 var TAX=0.0975, LS_TH=2, OB=200, RE='Megawireless4717@gmail.com';
 /* per-category low-stock thresholds */
@@ -573,7 +575,7 @@ var cart,actCat,payM,taxOn,cardLast4;
 var inv,clkSt,clkLog,sales,custom,settings;
 var priceCB,itemsRef;
 
-function sv(k,v){try{localStorage.setItem('mw_'+k,JSON.stringify(v));}catch(e){}}
+function sv(k,v){try{localStorage.setItem('mw_'+k,JSON.stringify(v));}catch(e){}if(window.mwSyncMark&&k!=='lastbk')mwSyncMark();}
 function ld(k,d){try{var v=localStorage.getItem('mw_'+k);return v?JSON.parse(v):d;}catch(e){return d;}}
 
 function init(){
@@ -1485,7 +1487,7 @@ function renderRpts(){
       '<td style="color:#ff9500">'+(s.taxOn?'$'+s.tax.toFixed(2):'No tax')+'</td>'+
       '<td style="font-weight:700;color:#007aff">$'+s.grand.toFixed(2)+'</td>'+
       '<td style="color:'+pc+'">'+esc(pl)+'</td>'+
-      '<td style="white-space:nowrap"><button class="bt bto" style="padding:3px 8px;font-size:10px" onclick="reprint('+s.id+')">Receipt</button>'+vbtn+'</td></tr>';
+      '<td style="white-space:nowrap"><button class="bt btb" style="padding:4px 10px;font-size:10px" onclick="reprint('+s.id+')">&#128424; Receipt</button>'+vbtn+'</td></tr>';
   }
   tb.innerHTML=h;
 }
@@ -1650,6 +1652,7 @@ function showTab(t){
   if(t==='inv'){renderInv();checkLS();}
   if(t==='rpts')renderRpts();
   if(t==='clock')renderClock();
+  if(t==='set'&&window.mwSyncUI)mwSyncUI();
   if(t==='dash'&&window.renderDash)renderDash();
   if(t==='rep'&&window.renderRepairs)renderRepairs();
   if(window.proTitle)proTitle(t);

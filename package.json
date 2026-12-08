@@ -1,0 +1,8 @@
+{
+  "name": "mega-wireless-pos",
+  "private": true,
+  "description": "Mega Wireless POS (static site + Netlify sync function)",
+  "dependencies": {
+    "@netlify/blobs": "^10.7.13"
+  }
+}
