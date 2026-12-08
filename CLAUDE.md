@@ -24,4 +24,5 @@ Read this first in every session. It is the persistent memory for this repo.
 
 ## Memory log
 Add short dated notes here for decisions, fixes and preferences worth keeping (newest first).
+- 2026-12-07: POS was stuck on the logo screen (SyntaxError line ~940). Cause: an edit used JS String.replace with text containing `$'`, which inserts the rest of the string; it cut recordSaleRefund mid-line, lost the `function voidSale` header, and pasted a stale tail after </html>. Fixed by rebuilding. Never put `$` in a String.replace replacement; use a function replacer.
 - 2026-10-31: Created this file as phone-friendly memory instead of claude-mem (claude-mem needs a persistent local machine).
