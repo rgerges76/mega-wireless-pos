@@ -1021,7 +1021,7 @@ function buildReceipt(s){
   L.push(ctr(STORE.phone));
   L.push(SEP);
   L.push(line('Invoice #'+(s.inv||s.id), d.toLocaleDateString('en-US')));
-  L.push(line('Cashier: '+s.cashier.split(' ')[0], d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})));
+  L.push(line('Cashier: '+String(s.cashier||'').split(' ')[0], d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})));
   if(s.cust&&s.cust.name)L.push('Customer: '+s.cust.name);
   if(s.cust&&s.cust.phone)L.push('Phone:    '+s.cust.phone);
   L.push(SEP);
@@ -1481,7 +1481,7 @@ function renderRpts(){
     var vd=(s.voided||s.refunded)?'opacity:.45;text-decoration:line-through':'';
     var vbtn=(curUser&&curUser.role==='admin'&&!s.voided&&!s.refunded)?'<button class="bt bto" onclick="adjustSalePayment('+s.id+')">Fix Payment</button> <button class="bt bto" style="color:#ff3b30" onclick="recordSaleRefund('+s.id+')">Refund</button> <button class="bt bto" onclick="voidSale('+s.id+')">Void</button>':'';
     h+='<tr style="'+vd+'"><td style="color:#aaa">'+dt+' '+t+'<div style="font-size:9px;color:#c7c7cc">'+esc(s.inv||'')+(s.voided?' VOID':s.refunded?' REFUNDED':'')+'</div></td>'+
-      '<td>'+esc(s.cashier.split(' ')[0])+(s.cust&&s.cust.name?'<div style="font-size:9px;color:#aaa">'+esc(s.cust.name)+'</div>':'')+'</td>'+
+      '<td>'+esc(String(s.cashier||'').split(' ')[0])+(s.cust&&s.cust.name?'<div style="font-size:9px;color:#aaa">'+esc(s.cust.name)+'</div>':'')+'</td>'+
       '<td style="color:#aaa;font-size:10px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(its)+'</td>'+
       '<td>$'+s.sub.toFixed(2)+(s.disc>0?'<div style="font-size:9px;color:#ff9500">-$'+s.disc.toFixed(2)+'</div>':'')+'</td>'+
       '<td style="color:#ff9500">'+(s.taxOn?'$'+s.tax.toFixed(2):'No tax')+'</td>'+
@@ -1514,7 +1514,7 @@ function sendReport(){
     if(ts[i].voided||ts[i].refunded||!ts[i].overrides)continue;
     for(var j=0;j<ts[i].overrides.length;j++){
       var o=ts[i].overrides[j];
-      ovArr.push(ts[i].inv+' | '+ts[i].cashier.split(' ')[0]+' | '+o.n.substring(0,22)+' | $'+o.from.toFixed(2)+' -> $'+o.to.toFixed(2)+(o.reason?' ('+o.reason+')':''));
+      ovArr.push(ts[i].inv+' | '+String(ts[i].cashier||'').split(' ')[0]+' | '+o.n.substring(0,22)+' | $'+o.from.toFixed(2)+' -> $'+o.to.toFixed(2)+(o.reason?' ('+o.reason+')':''));
     }
   }
   var ovStr=ovArr.join('\n')||'None';

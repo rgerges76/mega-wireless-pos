@@ -1,6 +1,6 @@
 // Mega Wireless POS cloud sync endpoint: POST /api/sync
 import { getStore } from '@netlify/blobs';
-import { emptyState, applyChanges, changesSince, countItems } from '../sync-logic.mjs';
+import { emptyState, applyChanges, changesSince, countItems, digest } from '../sync-logic.mjs';
 
 const STATE_KEY = 'state-v1', AUTH_KEY = 'auth-v1';
 
@@ -45,6 +45,11 @@ export default async (req) => {
   }
 
   if(!auth || auth.hash !== hash) return json({ error: 'Wrong sync code' }, 403);
+
+  if(body.action === 'digest'){
+    const st = (await store.get(STATE_KEY, { type: 'json' })) || emptyState();
+    return json({ ok: true, ...digest(st) });
+  }
 
   const since = Number(body.since) || 0;
   const changes = body.changes && typeof body.changes === 'object' ? body.changes : {};

@@ -73,3 +73,19 @@ export function countItems(state){
   for(const coll of Object.keys(c)) for(const id of Object.keys(c[coll])) if(!c[coll][id].d) n++;
   return n;
 }
+
+// Same hash as the browser client (FNV-1a over JSON + length) so devices can verify what the server holds.
+export function hashValue(v){
+  const s = JSON.stringify(v == null ? null : v); let h = 2166136261;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36) + '.' + s.length.toString(36);
+}
+export function digest(state){
+  const out = {}; const c = (state && state.c) || {};
+  for(const coll of Object.keys(c)){
+    if(coll === 'counters') continue;
+    const o = out[coll] = {};
+    for(const id of Object.keys(c[coll])){ const it = c[coll][id]; o[id] = it.d ? 'D' : hashValue(it.v); }
+  }
+  return { rev: (state && state.rev) || 0, d: out };
+}
