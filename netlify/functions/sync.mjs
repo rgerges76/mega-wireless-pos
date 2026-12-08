@@ -21,6 +21,14 @@ export default async (req) => {
 
   const isTest = body.ns === 'selftest';
   const store = globalThis.__mwTestStore || getStore({ name: isTest ? 'mw-pos-sync-selftest' : 'mw-pos-sync', consistency: 'strong' });
+  if(isTest && body.action === 'diag'){
+    const a = await store.setJSON('diag', { n: 1 });
+    const g = await store.getWithMetadata('diag', { type: 'json' });
+    const b = await store.setJSON('diag', { n: 2 }, { onlyIfMatch: g && g.etag });
+    const c = await store.setJSON('diag', { n: 3 }, { onlyIfMatch: g && g.etag });
+    const m = await store.getMetadata ? await store.getMetadata('diag') : null;
+    return json({ a, getEtag: g && g.etag, b, c, m });
+  }
   if(isTest && body.action === 'reset'){ await store.delete(AUTH_KEY); await store.delete(STATE_KEY); return json({ ok: true, reset: true }); }
   const hash = await sha256('mw-pos|' + key);
   const auth = await store.get(AUTH_KEY, { type: 'json' });
