@@ -31,7 +31,7 @@ function saveRepair(){
   var total=num('rTotal'),deposit=Math.min(num('rDeposit'),total||num('rDeposit'));
   var record={id:existing?existing.id:'R'+Date.now(),createdAt:existing?existing.createdAt:now,updatedAt:now,customer:customer,phone:phone,device:device,imei:text('rImei'),issue:issue,diagnosis:text('rDiagnosis'),technician:text('rTech'),parts:text('rParts'),partsCost:num('rPartsCost'),total:total,deposit:deposit,balance:Math.max(0,total-deposit),status:byId('rStatus').value,paidAt:existing?existing.paidAt:null,saleId:existing?existing.saleId:null};
   if(record.balance===0&&record.total>0&&(record.status==='Ready for Pickup'||record.status==='Completed'||record.status==='Paid'))record.status='Completed';
-  if(existing){var idx=repairs.findIndex(function(r){return r.id===editingId});repairs[idx]=record}else repairs.unshift(record);
+  if(existing){var idx=repairs.findIndex(function(r){return r.id===editingId});repairs[idx]=Object.assign({},existing,record)}else repairs.unshift(record);
   saveRepairs(repairs);clearForm();renderRepairs();
 }
 

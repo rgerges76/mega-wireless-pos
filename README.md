@@ -33,6 +33,9 @@ When the Admin or lightweight POS loads, existing legacy inventory and sales are
 
 ## Repairs
 
+The main POS (`index.html`) now has **Dashboard** and **Repairs** tabs (`assets/js/pos-pro.js`). Repair tickets are numbered `RP-####`, track status history and payments, print a customer/shop ticket, and send deposits/balances to the Sell screen as `Repair` lines. The older `repair.html` page still reads/writes the same `mw_repairs` data.
+
+
 Repair intake is handled by `repair.html`.
 
 A repair can be sent to the Main POS as a `Repair` line item. When the repair line is sold, the repair ticket is reconciled to Completed/paid status when Admin or Repairs next loads.

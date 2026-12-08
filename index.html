@@ -206,6 +206,7 @@ tr:hover td{background:rgba(0,122,255,.02)}
 .toast.err{background:#ff3b30}
 @media print{body *{visibility:hidden}#rcpt,#rcpt *{visibility:visible}#rcpt{position:absolute;left:0;top:0;width:100%;border:none;max-height:none}}
 </style>
+<link rel="stylesheet" href="assets/css/pos-pro.css">
 </head>
 <body>
 <div class="toast" id="toast"></div>
@@ -234,8 +235,22 @@ tr:hover td{background:rgba(0,122,255,.02)}
 </div>
 
 <div id="app">
+ <aside class="side" id="tabsbar">
+  <div class="sbrand"><div class="slogo">MEGA <b>WIRELESS</b></div><div class="ssub">Repair &amp; Sales &middot; Nashville</div></div>
+  <nav class="snav">
+   <div class="tab" onclick="showTab('dash')" id="tb-dash"><span>Dashboard</span></div>
+   <div class="tab on" onclick="showTab('pos')" id="tb-pos"><span>Sell</span></div>
+   <div class="tab" onclick="showTab('rep')" id="tb-rep"><span>Repairs</span><b class="tcount" id="repcount" style="display:none">0</b></div>
+   <div class="tab" onclick="showTab('inv')" id="tb-inv" style="display:none"><span>Inventory</span></div>
+   <div class="tab" onclick="showTab('rpts')" id="tb-rpts" style="display:none"><span>Reports</span></div>
+   <div class="tab" onclick="showTab('clock')" id="tb-clock"><span>Time Clock</span></div>
+   <div class="tab" onclick="showTab('set')" id="tb-set" style="display:none"><span>Settings</span></div>
+  </nav>
+  <div class="sfoot"><div class="sfav" id="sfav">?</div><div><div class="sfname" id="sfname">-</div><div class="sfrole" id="sfrole"></div></div></div>
+ </aside>
+ <div class="mainc">
  <div class="topbar">
-  <div class="tlogo">MEGA <b>WIRELESS</b></div>
+  <div class="ptitle" id="ptitle">Dashboard</div>
   <div class="ttime" id="ttime"></div>
   <div class="lsbadge" id="lsbadge" onclick="showLS()">&#9888; Low Stock</div>
   <div class="tr">
@@ -244,14 +259,10 @@ tr:hover td{background:rgba(0,122,255,.02)}
    <button class="sout" onclick="signout()">Sign Out</button>
   </div>
  </div>
- <div class="tabs" id="tabsbar">
-  <div class="tab on" onclick="showTab('pos')" id="tb-pos">&#128722; POS</div>
-  <div class="tab" onclick="showTab('inv')" id="tb-inv" style="display:none">&#128230; Inventory</div>
-  <div class="tab" onclick="showTab('clock')" id="tb-clock">&#9201; Clock</div>
-  <div class="tab" onclick="showTab('rpts')" id="tb-rpts" style="display:none">&#128202; Reports</div>
-  <div class="tab" onclick="showTab('set')" id="tb-set" style="display:none">&#9881; Settings</div>
- </div>
  <div class="content">
+
+  <div id="tdash" class="pv"></div>
+  <div id="trep" class="pv"></div>
 
   <div id="tpos">
    <div class="pleft">
@@ -362,6 +373,10 @@ tr:hover td{background:rgba(0,122,255,.02)}
   </div>
  </div>
 </div>
+</div>
+
+<div class="ov" id="ov-rep"><div class="pmodal" id="ov-rep-c"></div></div>
+<div class="ov" id="ov-repd"><div class="pmodal" id="ov-repd-c"></div></div>
 
 <div class="ov" id="ov-ep">
  <div class="modal">
@@ -546,12 +561,13 @@ tr:hover td{background:rgba(0,122,255,.02)}
 </div>
 
 <script src="inv.js"></script>
+<script src="assets/js/pos-pro.js"></script>
 <script>
 var TAX=0.0975, LS_TH=2, OB=200, RE='Megawireless4717@gmail.com';
 /* per-category low-stock thresholds */
 var LS_RULES={'Repair':2,'Device':1,'Devices':1,'SIM CARDS':5,'Accessories':10,'Other Accessories':10,'Xfinity':5};
 function lsFor(c){return (LS_RULES[c]!==undefined)?LS_RULES[c]:LS_TH;}
-var STORE={name:'MEGA WIRELESS',addr:'4717 Nolensville Pike',city:'Nashville, TN 37211',phone:'(615) 678-5849'};
+var STORE={name:'MEGA WIRELESS',addr:'4717 B Nolensville Pike',city:'Nashville, TN 37211',phone:'(615) 678-5849'};
 var users,curUser,pinBuf,selUID;
 var cart,actCat,payM,taxOn,cardLast4;
 var inv,clkSt,clkLog,sales,custom,settings;
@@ -630,10 +646,10 @@ function chkPin(){
 }
 function setupTabs(){
   var a=curUser.role==='admin',p=curUser.p;
-  document.getElementById('tb-inv').style.display=(p.inv||a)?'block':'none';
-  document.getElementById('tb-rpts').style.display=(p.rpt||a)?'block':'none';
-  document.getElementById('tb-set').style.display=a?'block':'none';
-  if(a){document.getElementById('clrbtn').style.display='block';document.getElementById('bkbtn').style.display='block';}
+  document.getElementById('tb-inv').style.display=(p.inv||a)?'':'none';
+  document.getElementById('tb-rpts').style.display=(p.rpt||a)?'':'none';
+  document.getElementById('tb-set').style.display=a?'':'none';
+  document.getElementById('clrbtn').style.display=a?'block':'none';document.getElementById('bkbtn').style.display=a?'block':'none';
 }
 function startApp(){
   renderCats();filterItems();renderClock();renderRpts();renderInv();renderEmpList();renderLSRules();
@@ -643,6 +659,7 @@ function startApp(){
   if((e=document.getElementById('s-ls')))e.value=LS_TH;
   if((e=document.getElementById('s-ob')))e.value=OB;
   if((e=document.getElementById('s-em')))e.value=RE;
+  if(window.proStart)proStart();
 }
 function signout(){
   curUser=null;cart=[];
@@ -725,7 +742,7 @@ function renderCart(){
     h+='<div class="ci"><div class="cin">'+esc(it.n.substring(0,34))+
       (it.imei?('<div style="font-size:9px;color:#007aff;font-family:monospace">'+esc(it.imei)+'</div>'):'')+
       (changed?('<div style="font-size:9px;color:#ff9500">was $'+it.orig.toFixed(2)+'</div>'):'')+'</div>'+
-      (it.imei?'<div class="cibtns"><span class="ciq">1</span></div>':
+      ((it.imei||it.fixedQty)?'<div class="cibtns"><span class="ciq">1</span></div>':
         ('<div class="cibtns"><button class="cib" onclick="chQ('+i+',-1)">&minus;</button>'+
         '<span class="ciq">'+it.qty+'</span>'+
         '<button class="cib" onclick="chQ('+i+',1)">+</button></div>'))+
@@ -822,6 +839,7 @@ function openCharge(){
   document.getElementById('cu-n').value='';
   document.getElementById('cu-p').value='';
   document.getElementById('changeline').textContent='';
+  if(window.proPendingCust&&cart.some(function(x){return x.repairId;})){document.getElementById('cu-n').value=proPendingCust.name||'';document.getElementById('cu-p').value=proPendingCust.phone||'';}
   document.getElementById('cardbox').style.display=(payM==='card')?'block':'none';
   document.getElementById('cashbox').style.display=(payM==='cash')?'block':'none';
   recalcCharge();
@@ -844,6 +862,7 @@ function completeSale(){
   }
   var cogs=0,overrides=[];
   for(var i=0;i<cart.length;i++){
+    if(cart[i].repairId)continue;
     var dd=gd(cart[i].n,cart[i].c);
     cogs+=(dd.cost||0)*cart[i].qty;
     if(cart[i].orig!==undefined&&cart[i].orig!==cart[i].price){
@@ -856,7 +875,9 @@ function completeSale(){
             cust:{name:document.getElementById('cu-n').value.trim(),phone:document.getElementById('cu-p').value.trim()},
             voided:false};
   sales.push(sale);sv('sales',sales);
+  if(window.proOnSale)proOnSale(sale);
   for(var i=0;i<cart.length;i++){
+    if(cart[i].repairId)continue;
     var k=gk(cart[i].n,cart[i].c);
     if(!inv[k])inv[k]={cost:0,sell:0,qty:0,bc:'',imeis:[]};
     if(!inv[k].imeis)inv[k].imeis=[];
@@ -941,8 +962,10 @@ function recordSaleRefund(id){
  if(!confirm('Record FULL refund of $'+Number(sale.grand).toFixed(2)+' for '+(sale.inv||sale.id)+'? This does NOT send money or refund a card. Only continue if refund was completed outside POS.'))return;
  if(prompt('Type REFUND to confirm money was returned to the customer','')!=='REFUND')return;
  sale.refunded=true;sale.refundAmount=Number(sale.grand);sale.refundReason=reason.trim();sale.refundAt=new Date().toISOString();sale.refundBy=curUser.name;
+ if(window.proOnSaleReversed)proOnSaleReversed(sale);
  for(var i=0;i<sale.items.length;i++){
   var item=sale.items[i],k=gk(item.n,item.c);
+  if(item.repairId)continue;
   if(!inv[k])inv[k]={cost:0,sell:0,qty:0,bc:'',imeis:[]};
   if(!inv[k].imeis)inv[k].imeis=[];
   if(item.imei){if(inv[k].imeis.indexOf(item.imei)===-1)inv[k].imeis.push(item.imei);inv[k].qty=inv[k].imeis.length;}
@@ -958,7 +981,9 @@ function voidSale(id){
   if(s.voided||s.refunded){toast('Already voided or refunded','err');return;}
   if(!confirm('Void '+(s.inv||s.id)+' for $'+s.grand.toFixed(2)+'?\nStock will be returned to inventory.'))return;
   s.voided=true;s.voidedBy=curUser.name;s.voidedAt=new Date().toISOString();
+  if(window.proOnSaleReversed)proOnSaleReversed(s);
   for(var i=0;i<s.items.length;i++){
+    if(s.items[i].repairId)continue;
     var k=gk(s.items[i].n,s.items[i].c);
     if(!inv[k])inv[k]={cost:0,sell:0,qty:0,bc:'',imeis:[]};
     if(!inv[k].imeis)inv[k].imeis=[];
@@ -1616,7 +1641,7 @@ function chgPin(){
   toast('PIN updated!','ok');
 }
 function showTab(t){
-  var tabs=['pos','inv','clock','rpts','set'],i;
+  var tabs=['dash','pos','rep','inv','clock','rpts','set'],i;
   for(i=0;i<tabs.length;i++){
     var el=document.getElementById('t'+tabs[i]),btn=document.getElementById('tb-'+tabs[i]);
     if(el)el.style.display=tabs[i]===t?'flex':'none';
@@ -1625,6 +1650,9 @@ function showTab(t){
   if(t==='inv'){renderInv();checkLS();}
   if(t==='rpts')renderRpts();
   if(t==='clock')renderClock();
+  if(t==='dash'&&window.renderDash)renderDash();
+  if(t==='rep'&&window.renderRepairs)renderRepairs();
+  if(window.proTitle)proTitle(t);
 }
 function closeOv(id){var el=document.getElementById(id);if(el)el.className='ov';}
 var toastT;
