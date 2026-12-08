@@ -50,6 +50,7 @@ export default async (req) => {
   const changes = body.changes && typeof body.changes === 'object' ? body.changes : {};
   const hasChanges = Object.keys(changes).some(c => Object.keys(changes[c] || {}).length);
 
+  const dbg = [];
   for(let attempt = 0; attempt < 6; attempt++){
     const got = await store.getWithMetadata(STATE_KEY, { type: 'json' });
     const state = (got && got.data) || emptyState();
@@ -60,9 +61,10 @@ export default async (req) => {
     if(touched){
       const opts = got ? (got.etag ? { onlyIfMatch: got.etag } : {}) : { onlyIfNew: true };
       const res = await store.setJSON(STATE_KEY, state, opts);
+      if(isTest) dbg.push({ attempt, exists: !!got, etag: !!(got && got.etag), opt: Object.keys(opts)[0] || 'none', modified: res && res.modified });
       if(res && res.modified === false){ await new Promise(r => setTimeout(r, 80 + Math.random() * 200)); continue; }
     }
-    return json({ ok: true, ...changesSince(state, since, rejected) });
+    return json({ ok: true, ...changesSince(state, since, rejected), ...(isTest ? { dbg } : {}) });
   }
   return json({ error: 'Busy, try again' }, 409);
 };
